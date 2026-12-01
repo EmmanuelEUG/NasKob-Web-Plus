@@ -14,11 +14,11 @@
   "rewrites": [
     {
       "source": "/v1/:path*",
-      "destination": "https://naskob.duckdns.org/v1/:path*"
+      "destination": "https://naskob-api-plus.vercel.app/v1/:path*"
     },
     {
       "source": "/v1/(.*)",
-      "destination": "https://naskob.duckdns.org/v1/$1"
+      "destination": "https://naskob-api-plus.vercel.app/v1/$1"
     },
     {
       "source": "/maps/(.*)",
