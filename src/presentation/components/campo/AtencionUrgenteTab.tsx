@@ -13,6 +13,7 @@ export const AtencionUrgenteTab: React.FC<Props> = ({ modoTecnico, municipios })
   const [datos, setDatos] = useState<RespuestaUrgenciasHeap | null>(null);
   const [metricas, setMetricas] = useState<MetricasEstructura | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [avisoAtendida, setAvisoAtendida] = useState<string | null>(null);
 
@@ -42,7 +43,9 @@ export const AtencionUrgenteTab: React.FC<Props> = ({ modoTecnico, municipios })
 
   const handleAgregar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!parcela.trim() || !evento.trim() || descripcion.trim().length < 4) return;
+    if (enviando || !parcela.trim() || !evento.trim() || descripcion.trim().length < 4) return;
+    setEnviando(true);
+    setError(null);
     try {
       const res = (await apiCampoAdapter.crearUrgencia({
         municipio,
@@ -58,10 +61,14 @@ export const AtencionUrgenteTab: React.FC<Props> = ({ modoTecnico, municipios })
       setMetricas(res.metricas);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al registrar emergencia.');
+    } finally {
+      setEnviando(false);
     }
   };
 
   const handleAtenderMaxima = async () => {
+    if (enviando) return;
+    setEnviando(true);
     setError(null);
     try {
       const res = (await apiCampoAdapter.atenderUrgenciaMaxima()) as {
@@ -75,6 +82,8 @@ export const AtencionUrgenteTab: React.FC<Props> = ({ modoTecnico, municipios })
       setMetricas(res.metricas);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'No hay urgencias pendientes.');
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -101,7 +110,7 @@ export const AtencionUrgenteTab: React.FC<Props> = ({ modoTecnico, municipios })
           <button
             type="button"
             onClick={handleAtenderMaxima}
-            disabled={!datos || datos.total_urgencias === 0}
+            disabled={enviando || !datos || datos.total_urgencias === 0}
             className="px-4 py-2 rounded-xl bg-terra text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-95 disabled:opacity-40 shrink-0"
           >
             <CheckCircle2 className="w-4 h-4" />

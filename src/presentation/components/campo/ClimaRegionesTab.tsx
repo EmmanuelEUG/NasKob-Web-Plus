@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { GitBranch, ListOrdered, BarChart3, Map } from 'lucide-react';
 import { apiCampoAdapter } from '@/infrastructure/adapters/apiCampoAdapter';
 import { RespuestaRegionesBST, RegionBST } from '@/domain/models/campo';
@@ -15,8 +15,10 @@ export const ClimaRegionesTab: React.FC<Props> = ({ modoTecnico, regionesDisponi
   const [datos, setDatos] = useState<RespuestaRegionesBST | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const reqIdRef = useRef<number>(0);
 
   const cargar = useCallback(async () => {
+    const reqId = ++reqIdRef.current;
     setCargando(true);
     setError(null);
     try {
@@ -24,11 +26,13 @@ export const ClimaRegionesTab: React.FC<Props> = ({ modoTecnico, regionesDisponi
         recorrido,
         recorrido === 'rama' ? regionSel : undefined
       );
+      if (reqId !== reqIdRef.current) return;
       setDatos(resp);
     } catch (e: unknown) {
+      if (reqId !== reqIdRef.current) return;
       setError(e instanceof Error ? e.message : 'No se pudo consultar el clima regional.');
     } finally {
-      setCargando(false);
+      if (reqId === reqIdRef.current) setCargando(false);
     }
   }, [recorrido, regionSel]);
 

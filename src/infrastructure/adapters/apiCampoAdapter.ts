@@ -30,15 +30,30 @@ async function solicitar<T>(ruta: string, opciones?: RequestInit): Promise<T> {
       },
     });
     const texto = await resp.text();
-    const datos = texto ? JSON.parse(texto) : null;
+    let datos: Record<string, unknown> | null = null;
+    if (texto) {
+      try {
+        datos = JSON.parse(texto);
+      } catch {
+        datos = null;
+      }
+    }
     if (!resp.ok) {
-      const detalle = datos?.detail || datos?.title || `Error del servidor (${resp.status})`;
+      const detalle =
+        (typeof datos?.detalle === 'string' && datos.detalle) ||
+        (typeof datos?.detail === 'string' && datos.detail) ||
+        (typeof datos?.titulo === 'string' && datos.titulo) ||
+        (typeof datos?.title === 'string' && datos.title) ||
+        `Error del servidor (${resp.status})`;
       throw new Error(detalle);
     }
     return datos as T;
   } catch (err: unknown) {
     if (err instanceof DOMException && err.name === 'AbortError') {
       throw new Error('La consulta tardó demasiado. Intenta de nuevo.');
+    }
+    if (err instanceof TypeError) {
+      throw new Error('Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.');
     }
     throw err;
   } finally {

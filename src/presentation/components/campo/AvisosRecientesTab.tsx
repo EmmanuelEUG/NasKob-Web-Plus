@@ -14,6 +14,7 @@ export const AvisosRecientesTab: React.FC<Props> = ({ modoTecnico, municipios, r
   const [datos, setDatos] = useState<RespuestaAlertasPila | null>(null);
   const [ultimasMetricas, setUltimasMetricas] = useState<MetricasEstructura | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mostrarForm, setMostrarForm] = useState(false);
 
@@ -43,7 +44,8 @@ export const AvisosRecientesTab: React.FC<Props> = ({ modoTecnico, municipios, r
 
   const handleRegistrar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (mensaje.trim().length < 4) return;
+    if (enviando || mensaje.trim().length < 4) return;
+    setEnviando(true);
     setError(null);
     try {
       const res = (await apiCampoAdapter.crearAlerta({
@@ -60,10 +62,14 @@ export const AvisosRecientesTab: React.FC<Props> = ({ modoTecnico, municipios, r
       setUltimasMetricas(res.metricas);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'No se pudo registrar el aviso.');
+    } finally {
+      setEnviando(false);
     }
   };
 
   const handleMarcarUltimo = async () => {
+    if (enviando) return;
+    setEnviando(true);
     setError(null);
     try {
       const res = (await apiCampoAdapter.desapilarAlerta()) as { metricas: MetricasEstructura };
@@ -71,6 +77,8 @@ export const AvisosRecientesTab: React.FC<Props> = ({ modoTecnico, municipios, r
       setUltimasMetricas(res.metricas);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'No hay avisos por revisar.');
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -99,7 +107,7 @@ export const AvisosRecientesTab: React.FC<Props> = ({ modoTecnico, municipios, r
             <button
               type="button"
               onClick={handleMarcarUltimo}
-              disabled={!datos || datos.total_activas === 0}
+              disabled={enviando || !datos || datos.total_activas === 0}
               className="px-3.5 py-2 rounded-xl bg-ok-bg text-ok border border-ok/30 text-xs font-bold flex items-center gap-1.5 hover:bg-ok hover:text-white disabled:opacity-40 transition-all"
             >
               <CheckCheck className="w-4 h-4" />

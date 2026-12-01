@@ -13,6 +13,7 @@ export const ReportesCampoTab: React.FC<Props> = ({ modoTecnico, municipios }) =
   const [datos, setDatos] = useState<RespuestaReportesCola | null>(null);
   const [metricas, setMetricas] = useState<MetricasEstructura | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ultimoAtendido, setUltimoAtendido] = useState<string | null>(null);
 
@@ -41,7 +42,9 @@ export const ReportesCampoTab: React.FC<Props> = ({ modoTecnico, municipios }) =
 
   const handleEnviar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!parcela.trim() || dano.trim().length < 4) return;
+    if (enviando || !parcela.trim() || dano.trim().length < 4) return;
+    setEnviando(true);
+    setError(null);
     try {
       const res = (await apiCampoAdapter.crearReporte({
         municipio,
@@ -55,10 +58,14 @@ export const ReportesCampoTab: React.FC<Props> = ({ modoTecnico, municipios }) =
       setMetricas(res.metricas);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'No se pudo enviar el reporte.');
+    } finally {
+      setEnviando(false);
     }
   };
 
   const handleAtender = async () => {
+    if (enviando) return;
+    setEnviando(true);
     setError(null);
     try {
       const res = (await apiCampoAdapter.atenderSiguienteReporte()) as {
@@ -70,6 +77,8 @@ export const ReportesCampoTab: React.FC<Props> = ({ modoTecnico, municipios }) =
       setMetricas(res.metricas);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'No hay reportes en fila.');
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -89,7 +98,7 @@ export const ReportesCampoTab: React.FC<Props> = ({ modoTecnico, municipios }) =
           <button
             type="button"
             onClick={handleAtender}
-            disabled={!datos || datos.total_en_fila === 0}
+            disabled={enviando || !datos || datos.total_en_fila === 0}
             className="px-4 py-2 rounded-xl bg-ok text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-95 disabled:opacity-40 shrink-0"
           >
             <CheckCircle className="w-4 h-4" />

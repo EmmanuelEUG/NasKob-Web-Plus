@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Calendar, CloudRain, Thermometer, Search, ArrowUpDown, Filter } from 'lucide-react';
 import { apiCampoAdapter } from '@/infrastructure/adapters/apiCampoAdapter';
 import { RespuestaClimaArray } from '@/domain/models/campo';
@@ -22,18 +22,31 @@ export const HistorialClimaTab: React.FC<Props> = ({ modoTecnico, fechaInicio, f
   const [datos, setDatos] = useState<RespuestaClimaArray | null>(null);
   const [cargando, setCargando] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const reqIdRef = useRef<number>(0);
 
   const cargar = useCallback(async () => {
+    const reqId = ++reqIdRef.current;
     setCargando(true);
     setError(null);
     try {
       let resp: RespuestaClimaArray;
       if (modoConsulta === 'fecha') {
+        if (!fechaBuscada) {
+          setError('Elige una fecha válida para buscar.');
+          setCargando(false);
+          return;
+        }
         resp = await apiCampoAdapter.consultarClima({ fecha: fechaBuscada, limite: 24 });
       } else if (modoConsulta === 'umbral') {
+        const valorNum = Number(umbralMin);
+        if (umbralMin.trim() === '' || !Number.isFinite(valorNum)) {
+          setError('Ingresa un valor numérico válido para el umbral.');
+          setCargando(false);
+          return;
+        }
         resp = await apiCampoAdapter.consultarClima({
           campo_umbral: campoUmbral,
-          umbral_min: Number(umbralMin || 0),
+          umbral_min: valorNum,
           limite: 30,
         });
       } else {
@@ -44,11 +57,13 @@ export const HistorialClimaTab: React.FC<Props> = ({ modoTecnico, fechaInicio, f
           limite: 20,
         });
       }
+      if (reqId !== reqIdRef.current) return;
       setDatos(resp);
     } catch (e: unknown) {
+      if (reqId !== reqIdRef.current) return;
       setError(e instanceof Error ? e.message : 'No se pudo consultar el clima.');
     } finally {
-      setCargando(false);
+      if (reqId === reqIdRef.current) setCargando(false);
     }
   }, [modoConsulta, algoritmo, ordenarPor, orden, fechaBuscada, campoUmbral, umbralMin]);
 

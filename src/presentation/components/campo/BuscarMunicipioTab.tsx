@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { MapPin, Search, CloudRain, Thermometer, Droplets, AlertTriangle } from 'lucide-react';
 import { apiCampoAdapter } from '@/infrastructure/adapters/apiCampoAdapter';
 import { RespuestaMunicipioHashMap } from '@/domain/models/campo';
@@ -14,19 +14,23 @@ export const BuscarMunicipioTab: React.FC<Props> = ({ modoTecnico, municipios })
   const [datos, setDatos] = useState<RespuestaMunicipioHashMap | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const reqIdRef = useRef<number>(0);
 
   const consultar = useCallback(async (nombre: string) => {
     if (!nombre.trim()) return;
+    const reqId = ++reqIdRef.current;
     setCargando(true);
     setError(null);
     try {
       const resp = await apiCampoAdapter.buscarMunicipio(nombre.trim(), 20);
+      if (reqId !== reqIdRef.current) return;
       setDatos(resp);
     } catch (e: unknown) {
+      if (reqId !== reqIdRef.current) return;
       setDatos(null);
       setError(e instanceof Error ? e.message : 'Municipio no encontrado.');
     } finally {
-      setCargando(false);
+      if (reqId === reqIdRef.current) setCargando(false);
     }
   }, []);
 

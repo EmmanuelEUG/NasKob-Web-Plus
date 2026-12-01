@@ -23,6 +23,7 @@ export const RotacionTierraTab: React.FC<Props> = ({ modoTecnico }) => {
   const [datos, setDatos] = useState<RespuestaRotacionLista | null>(null);
   const [metricas, setMetricas] = useState<MetricasEstructura | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [temporada, setTemporada] = useState('PV-2026');
@@ -49,6 +50,9 @@ export const RotacionTierraTab: React.FC<Props> = ({ modoTecnico }) => {
 
   const handleAgregar = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (enviando) return;
+    setEnviando(true);
+    setError(null);
     const sel = CULTIVOS_COMUNES[cultivoIdx];
     try {
       const res = (await apiCampoAdapter.agregarCicloRotacion({
@@ -64,16 +68,23 @@ export const RotacionTierraTab: React.FC<Props> = ({ modoTecnico }) => {
       setMetricas(res.metricas);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al agregar ciclo.');
+    } finally {
+      setEnviando(false);
     }
   };
 
   const handleEliminar = async (id: string) => {
+    if (enviando) return;
+    setEnviando(true);
+    setError(null);
     try {
       const res = (await apiCampoAdapter.eliminarCicloRotacion(id)) as { metricas: MetricasEstructura };
       await cargar();
       setMetricas(res.metricas);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'No se pudo quitar el ciclo.');
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -226,7 +237,8 @@ export const RotacionTierraTab: React.FC<Props> = ({ modoTecnico }) => {
           </label>
           <button
             type="submit"
-            className="px-4 py-2 rounded-xl bg-ink text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-ink-light"
+            disabled={enviando}
+            className="px-4 py-2 rounded-xl bg-ink text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-ink-light disabled:opacity-40"
           >
             <Plus className="w-4 h-4 text-maize" />
             <span>Añadir ciclo</span>
